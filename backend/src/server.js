@@ -21,8 +21,17 @@ const __dirname = path.resolve();
 
 app.use(
   helmet({
-    // The frontend is served separately (Vite dev server / its own static
-    // host), so a strict same-origin CSP here would block its own assets.
+    // CSP disabled: this app connects to Stream's chat/video infrastructure
+    // at runtime (WebSocket + API calls to Stream's own domains), and
+    // helmet's default Content-Security-Policy ("default-src 'self'")
+    // blocks exactly that. This never showed up in local dev — frontend
+    // and backend ran on separate ports there, so the CSP header (only
+    // ever attached to API responses) was never actually applied to the
+    // page itself. In production, this same server serves both the page
+    // and the API from one origin, so the header WOULD apply to the page
+    // and silently break chat/video/avatar loading. Helmet's other
+    // protections (frameguard, hsts, noSniff, etc.) remain active.
+    contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
