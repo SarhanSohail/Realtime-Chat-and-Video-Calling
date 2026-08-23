@@ -1,12 +1,14 @@
-import { LoaderIcon } from "lucide-react";
-import { useThemeStore } from "../store/useThemeStore";
+import { MessageCircleHeart } from "lucide-react";
 
-const PageLoader = () => {
-  const { theme } = useThemeStore();
+export default function PageLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center" data-theme={theme}>
-      <LoaderIcon className="animate-spin size-10 text-primary" />
+    <div data-testid="page-loader" className="min-h-screen flex items-center justify-center bg-base-100 bg-mesh">
+      <div className="flex flex-col items-center gap-4 animate-fade-in">
+        <span className="relative flex items-center justify-center size-14 rounded-2xl bg-gradient-to-br from-primary to-secondary shadow-glow">
+          <MessageCircleHeart className="size-7 text-primary-content animate-pulse" strokeWidth={2.2} />
+        </span>
+        <span className="loading loading-dots loading-md text-primary" />
+      </div>
     </div>
   );
-};
-export default PageLoader;
+}

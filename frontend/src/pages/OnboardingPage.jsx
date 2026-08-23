@@ -1,192 +1,209 @@
-import { useState } from "react";
-import useAuthUser from "../hooks/useAuthUser";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { ShuffleIcon, MapPinIcon, LoaderCircle, UploadIcon } from "lucide-react";
+import { motion } from "framer-motion";
+
+import Logo from "../components/Logo";
+import Avatar from "../components/Avatar";
 import { completeOnboarding } from "../lib/api";
-import { LoaderIcon, MapPinIcon, ShipWheelIcon, ShuffleIcon } from "lucide-react";
+import { fileToAvatarDataUrl } from "../lib/image";
 import { LANGUAGES } from "../constants";
 
-const OnboardingPage = () => {
-  const { authUser } = useAuthUser();
+export default function OnboardingPage({ authUser }) {
   const queryClient = useQueryClient();
-
+  const fileInputRef = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [formState, setFormState] = useState({
     fullName: authUser?.fullName || "",
     bio: authUser?.bio || "",
     nativeLanguage: authUser?.nativeLanguage || "",
-    learningLanguage: authUser?.learningLanguage || "",
     location: authUser?.location || "",
     profilePic: authUser?.profilePic || "",
   });
 
-  const { mutate: onboardingMutation, isPending } = useMutation({
+  const { mutate, isPending } = useMutation({
     mutationFn: completeOnboarding,
-    onSuccess: () => {
-      toast.success("Profile onboarded successfully");
+    onSuccess: (data) => {
+      toast.success("Profile set up successfully!");
+      queryClient.setQueryData(["authUser"], (old) => (old ? { ...old, user: data.user } : old));
       queryClient.invalidateQueries({ queryKey: ["authUser"] });
     },
-
-    onError: (error) => {
-      toast.error(error.response.data.message);
-    },
+    onError: (error) => toast.error(error.response?.data?.message || "Something went wrong"),
   });
 
-  const handleSubmit = (e) => {
+  function handleSubmit(e) {
     e.preventDefault();
+    mutate(formState);
+  }
 
-    onboardingMutation(formState);
-  };
+  function handleRandomAvatar() {
+    const idx = Math.floor(Math.random() * 100) + 1;
+    setFormState((prev) => ({ ...prev, profilePic: `https://avatar.iran.liara.run/public/${idx}.png` }));
+    toast.success("New avatar generated!");
+  }
 
-  const handleRandomAvatar = () => {
-    const idx = Math.floor(Math.random() * 100) + 1; // 1-100 included
-    const randomAvatar = `https://avatar.iran.liara.run/public/${idx}.png`;
+  async function handleFileSelect(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
 
-    setFormState({ ...formState, profilePic: randomAvatar });
-    toast.success("Random profile picture generated!");
-  };
+    setIsUploading(true);
+    try {
+      const dataUrl = await fileToAvatarDataUrl(file);
+      setFormState((prev) => ({ ...prev, profilePic: dataUrl }));
+      toast.success("Photo added!");
+    } catch (err) {
+      toast.error(err.message || "Could not process that image");
+    } finally {
+      setIsUploading(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-base-100 flex items-center justify-center p-4">
-      <div className="card bg-base-200 w-full max-w-3xl shadow-xl">
-        <div className="card-body p-6 sm:p-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-center mb-6">Complete Your Profile</h1>
+    <div className="min-h-screen flex items-center justify-center p-4 py-10 bg-mesh">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="surface-card w-full max-w-3xl p-6 sm:p-10"
+      >
+        <div className="flex flex-col items-center mb-8 gap-4">
+          <Logo />
+          <div className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight">Complete Your Profile</h1>
+            <p className="text-sm text-base-content/60 mt-1">
+              Tell us a little about yourself to get matched with the right partners
+            </p>
+          </div>
+        </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* PROFILE PIC CONTAINER */}
-            <div className="flex flex-col items-center justify-center space-y-4">
-              {/* IMAGE PREVIEW */}
-              <div className="size-32 rounded-full bg-base-300 overflow-hidden">
-                {formState.profilePic ? (
-                  <img
-                    src={formState.profilePic}
-                    alt="Profile Preview"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <CameraIcon className="size-12 text-base-content opacity-40" />
-                  </div>
-                )}
-              </div>
-
-              {/* Generate Random Avatar BTN */}
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={handleRandomAvatar} className="btn btn-accent">
-                  <ShuffleIcon className="size-4 mr-2" />
-                  Generate Random Avatar
-                </button>
-              </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="flex flex-col items-center gap-4">
+            <div className="relative">
+              <Avatar
+                src={formState.profilePic}
+                name={formState.fullName}
+                sizeClass="w-28"
+                ringClass="ring-4 ring-primary/15"
+                textClass="text-3xl"
+              />
+              {isUploading && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                  <LoaderCircle className="size-6 text-white animate-spin" />
+                </div>
+              )}
             </div>
 
-            {/* FULL NAME */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Full Name</span>
-              </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="btn btn-sm btn-primary rounded-full gap-2 normal-case font-semibold"
+              >
+                <UploadIcon className="size-4" />
+                Upload Photo
+              </button>
+              <button
+                type="button"
+                onClick={handleRandomAvatar}
+                disabled={isUploading}
+                className="btn btn-sm btn-outline rounded-full gap-2 normal-case font-semibold"
+              >
+                <ShuffleIcon className="size-4" />
+                Random Avatar
+              </button>
+            </div>
+            <p className="text-xs text-base-content/45">JPG or PNG, up to 8MB</p>
+          </div>
+
+          <div className="form-control w-full">
+            <label className="label pb-1.5">
+              <span className="label-text font-medium">Full Name</span>
+            </label>
+            <input
+              type="text"
+              className="input input-bordered w-full rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+              value={formState.fullName}
+              onChange={(e) => setFormState({ ...formState, fullName: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-control w-full">
+            <label className="label pb-1.5">
+              <span className="label-text font-medium">Bio</span>
+            </label>
+            <textarea
+              className="textarea textarea-bordered w-full h-24 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+              placeholder="Tell others a bit about yourself"
+              value={formState.bio}
+              onChange={(e) => setFormState({ ...formState, bio: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-control">
+            <label className="label pb-1.5">
+              <span className="label-text font-medium">Language</span>
+            </label>
+            <select
+              className="select select-bordered w-full rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+              value={formState.nativeLanguage}
+              onChange={(e) => setFormState({ ...formState, nativeLanguage: e.target.value })}
+              required
+            >
+              <option value="">Select your language</option>
+              {LANGUAGES.map((lang) => (
+                <option key={`native-${lang}`} value={lang.toLowerCase()}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-control w-full">
+            <label className="label pb-1.5">
+              <span className="label-text font-medium">Location</span>
+            </label>
+            <div className="relative">
+              <MapPinIcon className="absolute top-1/2 left-3.5 -translate-y-1/2 size-5 text-base-content/40" />
               <input
                 type="text"
-                name="fullName"
-                value={formState.fullName}
-                onChange={(e) => setFormState({ ...formState, fullName: e.target.value })}
-                className="input input-bordered w-full"
-                placeholder="Your full name"
+                className="input input-bordered w-full pl-11 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                placeholder="City, Country"
+                value={formState.location}
+                onChange={(e) => setFormState({ ...formState, location: e.target.value })}
+                required
               />
             </div>
+          </div>
 
-            {/* BIO */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Bio</span>
-              </label>
-              <textarea
-                name="bio"
-                value={formState.bio}
-                onChange={(e) => setFormState({ ...formState, bio: e.target.value })}
-                className="textarea textarea-bordered h-24"
-                placeholder="Tell others about yourself and your language learning goals"
-              />
-            </div>
-
-            {/* LANGUAGES */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* NATIVE LANGUAGE */}
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Native Language</span>
-                </label>
-                <select
-                  name="nativeLanguage"
-                  value={formState.nativeLanguage}
-                  onChange={(e) => setFormState({ ...formState, nativeLanguage: e.target.value })}
-                  className="select select-bordered w-full"
-                >
-                  <option value="">Select your native language</option>
-                  {LANGUAGES.map((lang) => (
-                    <option key={`native-${lang}`} value={lang.toLowerCase()}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* LEARNING LANGUAGE */}
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Learning Language</span>
-                </label>
-                <select
-                  name="learningLanguage"
-                  value={formState.learningLanguage}
-                  onChange={(e) => setFormState({ ...formState, learningLanguage: e.target.value })}
-                  className="select select-bordered w-full"
-                >
-                  <option value="">Select language you're learning</option>
-                  {LANGUAGES.map((lang) => (
-                    <option key={`learning-${lang}`} value={lang.toLowerCase()}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* LOCATION */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Location</span>
-              </label>
-              <div className="relative">
-                <MapPinIcon className="absolute top-1/2 transform -translate-y-1/2 left-3 size-5 text-base-content opacity-70" />
-                <input
-                  type="text"
-                  name="location"
-                  value={formState.location}
-                  onChange={(e) => setFormState({ ...formState, location: e.target.value })}
-                  className="input input-bordered w-full pl-10"
-                  placeholder="City, Country"
-                />
-              </div>
-            </div>
-
-            {/* SUBMIT BUTTON */}
-
-            <button className="btn btn-primary w-full" disabled={isPending} type="submit">
-              {!isPending ? (
-                <>
-                  <ShipWheelIcon className="size-5 mr-2" />
-                  Complete Onboarding
-                </>
-              ) : (
-                <>
-                  <LoaderIcon className="animate-spin size-5 mr-2" />
-                  Onboarding...
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      </div>
+          <button
+            type="submit"
+            className="btn btn-primary w-full rounded-xl normal-case font-semibold text-base shadow-glow transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99]"
+            disabled={isPending || isUploading}
+          >
+            {isPending ? (
+              <>
+                <LoaderCircle className="animate-spin size-5 mr-2" />
+                Saving...
+              </>
+            ) : (
+              "Complete Onboarding"
+            )}
+          </button>
+        </form>
+      </motion.div>
     </div>
   );
-};
-export default OnboardingPage;
+}

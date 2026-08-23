@@ -1,134 +1,169 @@
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { acceptFriendRequest, getFriendRequests } from "../lib/api";
-import { BellIcon, ClockIcon, MessageSquareIcon, UserCheckIcon } from "lucide-react";
-import NoNotificationsFound from "../components/NoNotificationsFound";
+import { BellIcon, ChevronRightIcon, MessageSquareIcon, UserCheckIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import toast from "react-hot-toast";
 
-const NotificationsPage = () => {
+import Layout from "../components/Layout";
+import RowSkeleton from "../components/RowSkeleton";
+import Avatar from "../components/Avatar";
+import { acceptFriendRequest, getFriendRequests } from "../lib/api";
+import { capitalize } from "../constants";
+import { timeAgo } from "../lib/time";
+
+export default function NotificationsPage({ authUser }) {
   const queryClient = useQueryClient();
 
-  const { data: friendRequests, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["friendRequests"],
     queryFn: getFriendRequests,
   });
 
-  const { mutate: acceptRequestMutation, isPending } = useMutation({
+  const { mutate: acceptMutation, isPending } = useMutation({
     mutationFn: acceptFriendRequest,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendRequests"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendedUsers"] });
+      toast.success("Friend request accepted!");
     },
+    onError: (error) => toast.error(error.response?.data?.message || "Something went wrong"),
   });
 
-  const incomingRequests = friendRequests?.incomingReqs || [];
-  const acceptedRequests = friendRequests?.acceptedReqs || [];
+  const incomingRequests = (data?.incomingRequests || []).filter((r) => r?.sender);
+
+  // Accepted requests can involve the current user as either the original
+  // sender or recipient — resolve to "the other person" either way so both
+  // sides of a friend request see a confirmation once it's accepted.
+  const acceptedConnections = (data?.acceptedRequests || [])
+    .map((r) => {
+      const otherUser = r.sender?._id === authUser?._id ? r.recipient : r.sender;
+      return otherUser ? { id: r._id, otherUser, updatedAt: r.updatedAt } : null;
+    })
+    .filter(Boolean);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="container mx-auto max-w-4xl space-y-8">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-6">Notifications</h1>
+    <Layout authUser={authUser}>
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-8">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Notifications</h1>
 
         {isLoading ? (
-          <div className="flex justify-center py-12">
-            <span className="loading loading-spinner loading-lg"></span>
+          <RowSkeleton count={3} />
+        ) : isError ? (
+          <div className="surface-card p-10 text-center">
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-error/10 text-error">
+              <WifiOffIcon className="size-7" strokeWidth={1.8} />
+            </div>
+            <h3 className="font-semibold text-lg mb-1.5">Couldn't load notifications</h3>
+            <p className="text-base-content/60 mb-5">Check your connection and try again.</p>
+            <button
+              onClick={() => refetch()}
+              className="btn btn-primary btn-sm rounded-full gap-2 normal-case font-semibold"
+            >
+              <RefreshCwIcon className="size-4" />
+              Retry
+            </button>
           </div>
         ) : (
           <>
             {incomingRequests.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-xl font-semibold flex items-center gap-2">
-                  <UserCheckIcon className="h-5 w-5 text-primary" />
+              <section className="space-y-3">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                  <UserCheckIcon className="size-[18px] text-primary" />
                   Friend Requests
-                  <span className="badge badge-primary ml-2">{incomingRequests.length}</span>
+                  <span className="badge badge-primary badge-sm font-semibold">{incomingRequests.length}</span>
                 </h2>
 
                 <div className="space-y-3">
-                  {incomingRequests.map((request) => (
-                    <div
+                  {incomingRequests.map((request, index) => (
+                    <motion.div
                       key={request._id}
-                      className="card bg-base-200 shadow-sm hover:shadow-md transition-shadow"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.04 }}
+                      className="surface-card p-4 flex items-center justify-between gap-3"
                     >
-                      <div className="card-body p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="avatar w-14 h-14 rounded-full bg-base-300">
-                              <img src={request.sender.profilePic} alt={request.sender.fullName} />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="shrink-0">
+                          <Avatar src={request.sender.profilePic} name={request.sender.fullName} sizeClass="w-12" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold truncate">{request.sender.fullName}</h3>
+                          {request.sender.nativeLanguage && (
+                            <div className="flex gap-1.5 mt-1 flex-wrap">
+                              <span className="badge badge-secondary badge-outline text-xs">
+                                {capitalize(request.sender.nativeLanguage)}
+                              </span>
                             </div>
-                            <div>
-                              <h3 className="font-semibold">{request.sender.fullName}</h3>
-                              <div className="flex flex-wrap gap-1.5 mt-1">
-                                <span className="badge badge-secondary badge-sm">
-                                  Native: {request.sender.nativeLanguage}
-                                </span>
-                                <span className="badge badge-outline badge-sm">
-                                  Learning: {request.sender.learningLanguage}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() => acceptRequestMutation(request._id)}
-                            disabled={isPending}
-                          >
-                            Accept
-                          </button>
+                          )}
                         </div>
                       </div>
-                    </div>
+
+                      <button
+                        className="btn btn-primary btn-sm rounded-full normal-case font-semibold shrink-0"
+                        disabled={isPending}
+                        onClick={() => acceptMutation(request._id)}
+                      >
+                        Accept
+                      </button>
+                    </motion.div>
                   ))}
                 </div>
               </section>
             )}
 
-            {/* ACCEPTED REQS NOTIFICATONS */}
-            {acceptedRequests.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-xl font-semibold flex items-center gap-2">
-                  <BellIcon className="h-5 w-5 text-success" />
+            {acceptedConnections.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                  <BellIcon className="size-[18px] text-success" />
                   New Connections
                 </h2>
 
                 <div className="space-y-3">
-                  {acceptedRequests.map((notification) => (
-                    <div key={notification._id} className="card bg-base-200 shadow-sm">
-                      <div className="card-body p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="avatar mt-1 size-10 rounded-full">
-                            <img
-                              src={notification.recipient.profilePic}
-                              alt={notification.recipient.fullName}
-                            />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold">{notification.recipient.fullName}</h3>
-                            <p className="text-sm my-1">
-                              {notification.recipient.fullName} accepted your friend request
-                            </p>
-                            <p className="text-xs flex items-center opacity-70">
-                              <ClockIcon className="h-3 w-3 mr-1" />
-                              Recently
-                            </p>
-                          </div>
-                          <div className="badge badge-success">
-                            <MessageSquareIcon className="h-3 w-3 mr-1" />
-                            New Friend
-                          </div>
+                  {acceptedConnections.map(({ id, otherUser, updatedAt }, index) => (
+                    <motion.div
+                      key={id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.04 }}
+                    >
+                      <Link
+                        to={`/chat/${otherUser._id}`}
+                        className="surface-card surface-card-hover p-4 flex items-center gap-3 group"
+                      >
+                        <Avatar src={otherUser.profilePic} name={otherUser.fullName} sizeClass="w-10" />
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold truncate">{otherUser.fullName}</h3>
+                          <p className="text-sm text-base-content/55 flex items-center gap-1.5">
+                            <MessageSquareIcon className="size-3.5" />
+                            You're now connected &mdash; say hi!
+                          </p>
                         </div>
-                      </div>
-                    </div>
+                        <div className="flex items-center gap-1 shrink-0 text-base-content/40">
+                          <span className="text-xs">{timeAgo(updatedAt)}</span>
+                          <ChevronRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </Link>
+                    </motion.div>
                   ))}
                 </div>
               </section>
             )}
 
-            {incomingRequests.length === 0 && acceptedRequests.length === 0 && (
-              <NoNotificationsFound />
+            {incomingRequests.length === 0 && acceptedConnections.length === 0 && (
+              <div className="surface-card p-12 text-center">
+                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <BellIcon className="size-7" strokeWidth={2} />
+                </div>
+                <h3 className="font-semibold text-lg mb-1.5">No notifications yet</h3>
+                <p className="text-base-content/60">
+                  When someone sends you a friend request, it will show up here
+                </p>
+              </div>
             )}
           </>
         )}
       </div>
-    </div>
+    </Layout>
   );
-};
-export default NotificationsPage;
+}

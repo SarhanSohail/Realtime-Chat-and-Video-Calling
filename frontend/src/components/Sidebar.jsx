@@ -1,67 +1,65 @@
-import { Link, useLocation } from "react-router";
-import useAuthUser from "../hooks/useAuthUser";
-import { BellIcon, HomeIcon, ShipWheelIcon, UsersIcon } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { BellIcon, HomeIcon, UsersIcon } from "lucide-react";
+import Logo from "./Logo";
+import Avatar from "./Avatar";
+import { useFriendRequestCount } from "../hooks/useFriendRequestCount";
 
-const Sidebar = () => {
-  const { authUser } = useAuthUser();
+export default function Sidebar({ authUser }) {
   const location = useLocation();
   const currentPath = location.pathname;
+  const requestCount = useFriendRequestCount();
+
+  const navItems = [
+    { to: "/", label: "Home", icon: HomeIcon },
+    { to: "/friends", label: "Friends", icon: UsersIcon },
+    { to: "/notifications", label: "Notifications", icon: BellIcon, badge: requestCount },
+  ];
 
   return (
-    <aside className="w-64 bg-base-200 border-r border-base-300 hidden lg:flex flex-col h-screen sticky top-0">
-      <div className="p-5 border-b border-base-300">
-        <Link to="/" className="flex items-center gap-2.5">
-          <ShipWheelIcon className="size-9 text-primary" />
-          <span className="text-3xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary  tracking-wider">
-            Streamify
-          </span>
-        </Link>
+    <aside className="w-64 bg-base-200/60 border-r border-base-content/[0.06] hidden lg:flex flex-col h-dvh sticky top-0">
+      <div className="p-5 border-b border-base-content/[0.06]">
+        <Logo />
       </div>
 
-      <nav className="flex-1 p-4 space-y-1">
-        <Link
-          to="/"
-          className={`btn btn-ghost justify-start w-full gap-3 px-3 normal-case ${
-            currentPath === "/" ? "btn-active" : ""
-          }`}
-        >
-          <HomeIcon className="size-5 text-base-content opacity-70" />
-          <span>Home</span>
-        </Link>
-
-        <Link
-          to="/friends"
-          className={`btn btn-ghost justify-start w-full gap-3 px-3 normal-case ${
-            currentPath === "/friends" ? "btn-active" : ""
-          }`}
-        >
-          <UsersIcon className="size-5 text-base-content opacity-70" />
-          <span>Friends</span>
-        </Link>
-
-        <Link
-          to="/notifications"
-          className={`btn btn-ghost justify-start w-full gap-3 px-3 normal-case ${
-            currentPath === "/notifications" ? "btn-active" : ""
-          }`}
-        >
-          <BellIcon className="size-5 text-base-content opacity-70" />
-          <span>Notifications</span>
-        </Link>
+      <nav className="flex-1 p-3 space-y-1">
+        {navItems.map(({ to, label, icon: Icon, badge }) => {
+          const isActive = currentPath === to;
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={`relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                isActive
+                  ? "bg-primary text-primary-content shadow-glow"
+                  : "text-base-content/70 hover:bg-base-content/[0.06] hover:text-base-content"
+              }`}
+            >
+              <Icon className="size-[18px]" strokeWidth={2.2} />
+              <span className="flex-1">{label}</span>
+              {badge > 0 && (
+                <span
+                  className={`flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold leading-none ${
+                    isActive ? "bg-primary-content/25 text-primary-content" : "bg-error text-white"
+                  }`}
+                >
+                  {badge > 9 ? "9+" : badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
       </nav>
 
-      {/* USER PROFILE SECTION */}
-      <div className="p-4 border-t border-base-300 mt-auto">
-        <div className="flex items-center gap-3">
-          <div className="avatar">
-            <div className="w-10 rounded-full">
-              <img src={authUser?.profilePic} alt="User Avatar" />
-            </div>
-          </div>
-          <div className="flex-1">
-            <p className="font-semibold text-sm">{authUser?.fullName}</p>
-            <p className="text-xs text-success flex items-center gap-1">
-              <span className="size-2 rounded-full bg-success inline-block" />
+      <div className="p-4 border-t border-base-content/[0.06]">
+        <div className="flex items-center gap-3 p-2 rounded-xl bg-base-100/70 border border-base-content/[0.06]">
+          <Avatar src={authUser?.profilePic} name={authUser?.fullName} sizeClass="w-10" />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-sm truncate">{authUser?.fullName}</p>
+            <p className="text-xs text-success flex items-center gap-1.5 font-medium">
+              <span className="relative flex size-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60" />
+                <span className="relative inline-flex rounded-full size-2 bg-success" />
+              </span>
               Online
             </p>
           </div>
@@ -69,5 +67,4 @@ const Sidebar = () => {
       </div>
     </aside>
   );
-};
-export default Sidebar;
+}

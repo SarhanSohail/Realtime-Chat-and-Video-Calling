@@ -1,13 +1,14 @@
 {
-  "name": "streamify",
+  "name": "talkly",
   "version": "1.0.0",
-  "main": "index.js",
+  "private": true,
+  "description": "Talkly - a MERN stack real-time chat & video calling app",
   "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
     "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
-    "start": "npm run start --prefix backend"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": ""
+    "start": "npm run start --prefix backend",
+    "test": "npm test --prefix backend && npm test --prefix frontend"
+  }
 }

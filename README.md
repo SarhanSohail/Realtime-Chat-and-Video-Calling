@@ -1,53 +1,203 @@
-<h1 align="center">✨ Fullstack Chat & Video Calling App ✨</h1>
+# Talkly : Realtime-Chat-and-Video-Calling
 
-Highlights:
+A full-stack **MERN** (MongoDB, Express, React, Node.js) real-time chat and video calling
+platform.
 
-- 🌐 Real-time Messaging with Typing Indicators & Reactions
-- 📹 1-on-1 and Group Video Calls with Screen Sharing & Recording
-- 🔐 JWT Authentication & Protected Routes
-- 🌍 Language Exchange Platform with 32 Unique UI Themes
-- ⚡ Tech Stack: React + Express + MongoDB + TailwindCSS + TanStack Query
-- 🧠 Global State Management with Zustand
-- 🚨 Error Handling (Frontend & Backend)
-- 🚀 Free Deployment
-- 🎯 Built with Scalable Technologies like Stream
-- ⏳ And much more!
+## Features
 
----
+- Email/password authentication with secure, httpOnly JWT cookies
+- Onboarding flow (bio, language, location, avatar) with editable profile afterward
+- Device photo upload for profile pictures (client-side resized/compressed, stored and served
+  by the backend — no third-party image host required)
+- Friend system: recommended users, send/accept friend requests, friends list, search
+- Real-time 1:1 chat (powered by [Stream Chat](https://getstream.io/chat/)) with online/last-seen status
+- 1:1 video calling (powered by [Stream Video](https://getstream.io/video/))
+- Notifications for incoming requests and new connections (visible to both sides of a request)
+- Polished light/dark theme with a custom design system; fully responsive with a mobile bottom nav
+- Input validation (zod), rate limiting, and security headers (helmet) on every API route
+- Automated tests (Vitest) covering validation, security-critical helpers, and key UI behavior
+- Route-level code splitting — chat/video code only loads when you actually open them
+- Clean separation of concerns: controllers, models, routes, middleware, hooks, reusable components
 
-## 🧪 .env Setup
+## Tech Stack
 
-### Backend (`/backend`)
+| Layer    | Technology                                              |
+|----------|----------------------------------------------------------|
+| Frontend | React 18, Vite, React Router, TanStack Query, Tailwind CSS + daisyUI, Stream Chat/Video React SDKs |
+| Backend  | Node.js, Express, MongoDB + Mongoose, JWT, bcrypt, zod, helmet, express-rate-limit |
+| Realtime | Stream (chat + video infrastructure)                     |
+| Testing  | Vitest (both apps), Supertest (API), React Testing Library (components) |
+
+## Project Structure
+
+```
+talkly/
+├── backend/
+│   ├── src/
+│   │   ├── config/        # DB connection, Stream client setup
+│   │   ├── controllers/   # Route handlers (auth, users, chat, avatar)
+│   │   ├── lib/            # JWT helper, logger, avatar URL resolver, zod validators
+│   │   ├── middleware/     # auth guard, request validation, rate limiting, error handling
+│   │   ├── models/         # Mongoose schemas (User, FriendRequest)
+│   │   ├── routes/         # Express routers
+│   │   └── server.js       # App entry point
+│   ├── test/               # Vitest + Supertest tests (validators, middleware, API)
+│   ├── .env.example
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/    # Navbar, Sidebar, MobileNav, Layout, Avatar, cards, ErrorBoundary...
+│   │   ├── constants/      # Languages, capitalize()
+│   │   ├── hooks/          # useAuthUser, useLogin, useSignup, useStreamToken, useUnreadCounts...
+│   │   ├── lib/             # axios instance, API request functions, image resize, avatar URL logic
+│   │   ├── pages/          # SignUp, Login, Onboarding, Home, Friends, Notifications, Chat, Call, Profile...
+│   │   ├── test/            # Vitest setup (jest-dom matchers)
+│   │   └── App.jsx / main.jsx
+│   ├── .env.example
+│   └── package.json
+└── package.json            # Convenience root scripts
+```
+
+## Prerequisites
+
+- Node.js 18+
+- A MongoDB database (local install or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster)
+- A free [Stream](https://getstream.io/) account — create an app in the Stream dashboard to get
+  your **API Key** and **API Secret** (used for both Chat and Video)
+
+## Setup
+
+### 1. Clone/extract and install dependencies
+
+```bash
+npm run install:all
+```
+
+This installs dependencies for both `backend/` and `frontend/`. (You can also `cd` into each
+folder and run `npm install` individually.)
+
+### 2. Configure environment variables
+
+**Backend** — copy `backend/.env.example` to `backend/.env` and fill in your values:
 
 ```
 PORT=5001
-MONGO_URI=your_mongo_uri
-STEAM_API_KEY=your_steam_api_key
-STEAM_API_SECRET=your_steam_api_secret
-JWT_SECRET_KEY=your_jwt_secret
 NODE_ENV=development
+SERVER_URL=http://localhost:5001
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET_KEY=a_long_random_secret_string
+STREAM_API_KEY=your_stream_api_key
+STREAM_API_SECRET=your_stream_api_secret
+CLIENT_URL=http://localhost:5173
+LOG_LEVEL=info
 ```
 
-### Frontend (`/frontend`)
+`SERVER_URL` should be the public URL your backend is reachable at — it's used to build avatar
+image links that Stream (and browsers) can fetch directly. In production, set it to your real
+deployed backend URL (e.g. `https://api.yourapp.com`).
+
+**Frontend** — copy `frontend/.env.example` to `frontend/.env`:
 
 ```
+VITE_API_BASE_URL=http://localhost:5001/api
 VITE_STREAM_API_KEY=your_stream_api_key
 ```
 
----
+> The Stream API **key** is public and safe to expose to the frontend. The Stream API **secret**
+> must only ever live on the backend.
 
-## 🔧 Run the Backend
+### 3. Run in development
 
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-## 💻 Run the Frontend
+In two separate terminals:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+npm run dev:backend    # starts the Express API on http://localhost:5001
+npm run dev:frontend   # starts the Vite dev server on http://localhost:5173
 ```
+
+Open `http://localhost:5173` in your browser.
+
+### 4. Production build
+
+```bash
+npm run build   # installs deps and builds the frontend into frontend/dist
+npm start        # starts the Express server, which also serves frontend/dist when NODE_ENV=production
+```
+
+Make sure `NODE_ENV=production` is set in `backend/.env` for the API to serve the built frontend.
+
+## Testing
+
+Both apps use [Vitest](https://vitest.dev/). Backend tests never require a live database — they
+mock Mongoose models to test business logic (duplicate friend-request prevention, accept-request
+authorization, etc.) and use Supertest against the real Express app for validation/auth-guard
+behavior.
+
+```bash
+cd backend && npm test    # validators, avatar URL resolver, middleware, controller logic, API smoke tests
+cd frontend && npm test   # pure helpers, component behavior, the logout-always-redirects guarantee,
+                           # and App's auth/onboarding route-guard logic (who gets sent where and why)
+```
+
+This is a focused suite targeting the app's security-sensitive areas, previously-fixed bugs, and
+core business rules (who can send/accept a friend request, who gets redirected where) — not
+exhaustive pixel-level end-to-end coverage of every screen.
+
+## API Overview
+
+| Method | Endpoint                                | Description                        | Auth | Rate limited |
+|--------|------------------------------------------|-------------------------------------|:----:|:---:|
+| GET    | `/api/health`                             | Health check                        |      |  |
+| POST   | `/api/auth/signup`                       | Create an account                   |      | ✅ (strict) |
+| POST   | `/api/auth/login`                        | Log in                              |      | ✅ (strict) |
+| POST   | `/api/auth/logout`                       | Log out                             |      |  |
+| GET    | `/api/auth/me`                            | Get the current authenticated user  | ✅ |  |
+| POST   | `/api/auth/onboarding`                    | Complete profile onboarding         | ✅ |  |
+| PUT    | `/api/auth/profile`                       | Update profile after onboarding     | ✅ |  |
+| GET    | `/api/avatars/:id`                        | Serves a user's profile picture     |      |  |
+| GET    | `/api/users`                              | Get recommended (non-friend) users  | ✅ |  |
+| GET    | `/api/users/friends`                      | Get my friends list                 | ✅ |  |
+| POST   | `/api/users/friend-request/:id`           | Send a friend request               | ✅ |  |
+| PUT    | `/api/users/friend-request/:id/accept`    | Accept a friend request             | ✅ |  |
+| GET    | `/api/users/friend-requests`              | Incoming + accepted requests (both directions) | ✅ |  |
+| GET    | `/api/users/outgoing-friend-requests`     | Requests I've sent, still pending   | ✅ |  |
+| GET    | `/api/chat/token`                         | Get a Stream token for chat/video   | ✅ |  |
+
+Every route except `/api/avatars/:id` (which must be publicly fetchable by Stream and `<img>`
+tags) and the ones above marked unauthenticated requires a valid session cookie. All routes sit
+behind a general rate limiter (300 req / 15 min / IP); signup and login have a stricter limiter
+(20 req / 15 min / IP) on top of that to slow down credential-stuffing attempts.
+
+## Notes
+
+- Passwords are hashed with bcrypt before being stored; the password field is never returned by
+  the API (`select: false` + explicit stripping).
+- Auth is handled via an httpOnly JWT cookie, so tokens aren't accessible to client-side JS.
+- Request bodies are validated with zod at the route level before any controller logic runs.
+- Video calls are started from inside a chat by clicking "Video Call", which posts a join link
+  into the conversation and opens the call in a new tab.
+- **Profile pictures**: uploaded photos are resized/compressed client-side and stored as base64
+  in MongoDB — no cloud storage account required to run this project. Because Stream's WebSocket
+  connection rejects any user payload over 5KB, the backend never sends that base64 data to Stream
+  directly; instead it hands Stream a link back to `/api/avatars/:id`, which decodes and serves
+  the image on request. This keeps setup simple, but for a large-scale production deployment,
+  swapping in real object storage (S3, Cloudinary, etc.) behind that same resolver function
+  (`backend/src/lib/avatarUrl.js`) would scale better than storing images in MongoDB documents.
+
+## Known Limitations
+
+Being upfront about what this project is (and isn't) ready for:
+
+- **No live-environment CI.** Tests run against mocked models and a real Express app instance,
+  but never against a live MongoDB/Stream connection. There's no guarantee-by-construction that
+  the schema, indexes, or Stream account configuration are correct — only that the application
+  logic behaves correctly given valid inputs from those services.
+- **Base64-in-MongoDB image storage is a deliberate simplicity trade-off, not the ideal
+  architecture** for a large user base — see the note above. It works, and is capped server-side,
+  but real object storage would scale and perform better.
+- **Test coverage is targeted, not exhaustive.** It covers auth/validation edge cases, the
+  route-guard logic that decides who sees what, and the friend-request business rules — not a
+  full end-to-end suite exercising every screen and interaction (e.g. no automated test drives an
+  actual chat conversation or video call end-to-end).
+- **No CI/CD pipeline** is configured in this repo (e.g. GitHub Actions running tests on push) —
+  the test suites exist and pass locally, but nothing currently runs them automatically.

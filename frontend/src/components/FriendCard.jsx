@@ -1,52 +1,45 @@
-import { Link } from "react-router";
-import { LANGUAGE_TO_FLAG } from "../constants";
+import { Link } from "react-router-dom";
+import { MessageSquareText } from "lucide-react";
+import { motion } from "framer-motion";
+import LanguageFlag from "./LanguageFlag";
+import Avatar from "./Avatar";
+import { capitalize } from "../constants";
 
-const FriendCard = ({ friend }) => {
+export default function FriendCard({ friend, unreadCount = 0 }) {
   return (
-    <div className="card bg-base-200 hover:shadow-md transition-shadow">
-      <div className="card-body p-4">
-        {/* USER INFO */}
-        <div className="flex items-center gap-3 mb-3">
-          <div className="avatar size-12">
-            <img src={friend.profilePic} alt={friend.fullName} />
-          </div>
-          <h3 className="font-semibold truncate">{friend.fullName}</h3>
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className="surface-card surface-card-hover p-4 space-y-3.5"
+    >
+      <div className="flex items-center gap-3">
+        <div className="relative">
+          <Avatar src={friend.profilePic} name={friend.fullName} sizeClass="w-12" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold leading-none ring-2 ring-base-100">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
         </div>
-
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          <span className="badge badge-secondary text-xs">
-            {getLanguageFlag(friend.nativeLanguage)}
-            Native: {friend.nativeLanguage}
-          </span>
-          <span className="badge badge-outline text-xs">
-            {getLanguageFlag(friend.learningLanguage)}
-            Learning: {friend.learningLanguage}
-          </span>
-        </div>
-
-        <Link to={`/chat/${friend._id}`} className="btn btn-outline w-full">
-          Message
-        </Link>
+        <h3 className="font-semibold truncate flex-1">{friend.fullName}</h3>
       </div>
-    </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        <span className="badge badge-secondary badge-outline text-xs font-medium py-2.5">
+          <LanguageFlag language={friend.nativeLanguage} />
+          {capitalize(friend.nativeLanguage)}
+        </span>
+      </div>
+
+      <Link
+        to={`/chat/${friend._id}`}
+        className="btn btn-outline btn-primary w-full btn-sm gap-2 normal-case font-semibold"
+      >
+        <MessageSquareText className="size-4" />
+        {unreadCount > 0 ? `Message (${unreadCount} new)` : "Message"}
+      </Link>
+    </motion.div>
   );
-};
-export default FriendCard;
-
-export function getLanguageFlag(language) {
-  if (!language) return null;
-
-  const langLower = language.toLowerCase();
-  const countryCode = LANGUAGE_TO_FLAG[langLower];
-
-  if (countryCode) {
-    return (
-      <img
-        src={`https://flagcdn.com/24x18/${countryCode}.png`}
-        alt={`${langLower} flag`}
-        className="h-3 mr-1 inline-block"
-      />
-    );
-  }
-  return null;
 }
