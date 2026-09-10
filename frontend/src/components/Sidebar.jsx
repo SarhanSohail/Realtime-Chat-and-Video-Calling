@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { BellIcon, HomeIcon, UsersIcon } from "lucide-react";
+import { BellIcon, HomeIcon, ImageIcon, UsersIcon } from "lucide-react";
 import Logo from "./Logo";
 import Avatar from "./Avatar";
 import { useFriendRequestCount } from "../hooks/useFriendRequestCount";
@@ -12,6 +12,7 @@ export default function Sidebar({ authUser }) {
   const navItems = [
     { to: "/", label: "Home", icon: HomeIcon },
     { to: "/friends", label: "Friends", icon: UsersIcon },
+    { to: "/posts", label: "Posts", icon: ImageIcon },
     { to: "/notifications", label: "Notifications", icon: BellIcon, badge: requestCount },
   ];
 
@@ -51,10 +52,15 @@ export default function Sidebar({ authUser }) {
       </nav>
 
       <div className="p-4 border-t border-base-content/[0.06]">
-        <div className="flex items-center gap-3 p-2 rounded-xl bg-base-100/70 border border-base-content/[0.06]">
+        <Link
+          to="/profile"
+          className="flex items-center gap-3 p-2 rounded-xl bg-base-100/70 border border-base-content/[0.06] hover:border-primary/30 transition-colors group"
+        >
           <Avatar src={authUser?.profilePic} name={authUser?.fullName} sizeClass="w-10" />
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm truncate">{authUser?.fullName}</p>
+            <p className="font-semibold text-sm truncate group-hover:text-primary transition-colors">
+              {authUser?.fullName}
+            </p>
             <p className="text-xs text-success flex items-center gap-1.5 font-medium">
               <span className="relative flex size-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60" />
@@ -63,7 +69,7 @@ export default function Sidebar({ authUser }) {
               Online
             </p>
           </div>
-        </div>
+        </Link>
       </div>
     </aside>
   );

@@ -8,6 +8,7 @@ import {
   getMyFriends,
   getOutgoingFriendRequests,
   getRecommendedUsers,
+  getUserProfile,
   sendFriendRequest,
 } from "../controllers/user.controller.js";
 
@@ -23,5 +24,7 @@ router.put("/friend-request/:id/accept", validate(mongoIdParamSchema, "params"),
 
 router.get("/friend-requests", getFriendRequests);
 router.get("/outgoing-friend-requests", getOutgoingFriendRequests);
+
+router.get("/:id", validate(mongoIdParamSchema, "params"), getUserProfile);
 
 export default router;

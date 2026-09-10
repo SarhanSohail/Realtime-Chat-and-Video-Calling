@@ -9,13 +9,17 @@ import {
   Thread,
   Window,
 } from "stream-chat-react";
-import { VideoIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import { VideoIcon, RefreshCwIcon, WifiOffIcon, ImageIcon, PhoneIcon } from "lucide-react";
 import toast from "react-hot-toast";
 
 import Layout from "../components/Layout";
 import PageLoader from "../components/PageLoader";
 import ChatHeader from "../components/ChatHeader";
+import WallpaperPicker from "../components/WallpaperPicker";
 import { useStreamToken } from "../hooks/useStreamToken";
+import { useWallpaper } from "../hooks/useWallpaper";
+import { useCallActions } from "../context/CallProvider";
+import { getWallpaperById } from "../constants/wallpapers";
 import { getStreamSafeImage } from "../lib/stream";
 
 const STREAM_API_KEY = import.meta.env.VITE_STREAM_API_KEY;
@@ -29,6 +33,9 @@ export default function ChatPage({ authUser }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [showWallpaperPicker, setShowWallpaperPicker] = useState(false);
+  const { wallpaper, setWallpaper } = useWallpaper(authUser?._id);
+  const { startAudioCall, isCallActive } = useCallActions();
 
   const initChat = useCallback(async () => {
     if (!tokenData?.token || !authUser) return;
@@ -95,6 +102,20 @@ export default function ChatPage({ authUser }) {
     window.open(callUrl, "_blank");
   }
 
+  function handleAudioCall() {
+    if (!channel || !targetUserId) return;
+    if (isCallActive) {
+      toast.error("You're already on a call.");
+      return;
+    }
+    const member = channel.state?.members?.[targetUserId]?.user;
+    startAudioCall({
+      _id: targetUserId,
+      fullName: member?.name || "Talkly user",
+      profilePic: member?.image,
+    });
+  }
+
   if (error) {
     return (
       <Layout authUser={authUser} showSidebar={false} backTo="/friends">
@@ -120,9 +141,17 @@ export default function ChatPage({ authUser }) {
 
   if (loading || !chatClient || !channel) return <PageLoader />;
 
+  const activeWallpaper = getWallpaperById(wallpaper?.type === "builtin" ? wallpaper.id : "none");
+  const wallpaperStyle =
+    wallpaper?.type === "custom"
+      ? { backgroundImage: `url(${wallpaper.dataUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+      : activeWallpaper.preview
+      ? { backgroundImage: activeWallpaper.preview, backgroundSize: activeWallpaper.backgroundSize || "cover" }
+      : {};
+
   return (
     <Layout authUser={authUser} showSidebar={false} backTo="/friends">
-      <div className="h-[calc(100dvh-4rem)]">
+      <div className="h-[calc(100dvh-4rem)] chat-wallpaper-layer" style={wallpaperStyle}>
         <Chat client={chatClient}>
           <Channel channel={channel}>
             <Window>
@@ -130,14 +159,32 @@ export default function ChatPage({ authUser }) {
                 channel={channel}
                 targetUserId={targetUserId}
                 actions={
-                  <button
-                    onClick={handleVideoCall}
-                    aria-label="Start video call"
-                    className="btn btn-success btn-sm rounded-full normal-case font-semibold gap-1.5 shadow-md px-2.5 sm:px-4"
-                  >
-                    <VideoIcon className="size-4" />
-                    <span className="hidden sm:inline">Video Call</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowWallpaperPicker(true)}
+                      aria-label="Change chat wallpaper"
+                      className="btn btn-ghost btn-sm btn-circle shrink-0"
+                    >
+                      <ImageIcon className="size-[18px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAudioCall}
+                      aria-label="Start audio call"
+                      className="btn btn-primary btn-sm btn-circle shadow-md shrink-0"
+                    >
+                      <PhoneIcon className="size-[18px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleVideoCall}
+                      aria-label="Start video call"
+                      className="btn btn-success btn-sm btn-circle shadow-md shrink-0"
+                    >
+                      <VideoIcon className="size-[18px]" />
+                    </button>
+                  </div>
                 }
               />
               <MessageList />
@@ -147,6 +194,14 @@ export default function ChatPage({ authUser }) {
           </Channel>
         </Chat>
       </div>
+
+      {showWallpaperPicker && (
+        <WallpaperPicker
+          wallpaper={wallpaper}
+          onChange={setWallpaper}
+          onClose={() => setShowWallpaperPicker(false)}
+        />
+      )}
     </Layout>
   );
 }

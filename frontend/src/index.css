@@ -64,3 +64,21 @@ body {
     animation: shimmer 1.6s linear infinite;
   }
 }
+
+/* Chat wallpaper: lets the selected wallpaper show through Stream Chat's
+   own message-list background without touching its internal DOM structure
+   (safer than wrapping MessageList in extra elements, which risks breaking
+   its built-in scroll/sizing behavior). Only the scrollable message area
+   goes transparent — the header and input keep their own surface color for
+   readability. */
+.chat-wallpaper-layer {
+  background-position: center;
+}
+.chat-wallpaper-layer .str-chat__channel,
+.chat-wallpaper-layer .str-chat__main-panel,
+.chat-wallpaper-layer .str-chat__list,
+.chat-wallpaper-layer .str-chat__list-notifications,
+.chat-wallpaper-layer .str-chat__message-list-scroll,
+.chat-wallpaper-layer .str-chat__virtual-list {
+  background: transparent !important;
+}

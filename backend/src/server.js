@@ -14,6 +14,7 @@ import authRoutes from "./routes/auth.route.js";
 import userRoutes from "./routes/user.route.js";
 import chatRoutes from "./routes/chat.route.js";
 import avatarRoutes from "./routes/avatar.route.js";
+import postRoutes from "./routes/post.route.js";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -59,6 +60,7 @@ app.use("/api/avatars", avatarRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/posts", postRoutes);
 
 // Any unmatched /api/* path gets a JSON 404 instead of falling through to
 // the SPA's index.html (which the wildcard route below would otherwise serve).

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { BellIcon, HomeIcon, UserIcon, UsersIcon } from "lucide-react";
+import { BellIcon, HomeIcon, ImageIcon, UserIcon, UsersIcon } from "lucide-react";
 import { useFriendRequestCount } from "../hooks/useFriendRequestCount";
 
 export default function MobileNav() {
@@ -10,6 +10,7 @@ export default function MobileNav() {
   const navItems = [
     { to: "/", label: "Home", icon: HomeIcon },
     { to: "/friends", label: "Friends", icon: UsersIcon },
+    { to: "/posts", label: "Posts", icon: ImageIcon },
     { to: "/notifications", label: "Alerts", icon: BellIcon, badge: requestCount },
     { to: "/profile", label: "Profile", icon: UserIcon },
   ];
@@ -19,7 +20,7 @@ export default function MobileNav() {
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-base-100/90 backdrop-blur-xl border-t border-base-content/[0.08] pb-[env(safe-area-inset-bottom)]"
       aria-label="Primary"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-5">
         {navItems.map(({ to, label, icon: Icon, badge }) => {
           const isActive = to === "/" ? currentPath === "/" : currentPath.startsWith(to);
           return (

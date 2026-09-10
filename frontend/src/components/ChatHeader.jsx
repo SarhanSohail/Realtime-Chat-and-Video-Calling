@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useChatContext } from "stream-chat-react";
 import Avatar from "./Avatar";
 import { timeAgo } from "../lib/time";
@@ -36,18 +37,22 @@ export default function ChatHeader({ channel, targetUserId, fallbackName, action
 
   return (
     <div className="flex items-center gap-3 px-4 py-3 border-b border-base-content/[0.08] bg-base-100">
-      <div className="relative shrink-0">
-        <Avatar src={member?.image} name={name} sizeClass="w-10" />
-        {isOnline && (
-          <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-success ring-2 ring-base-100" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-semibold truncate leading-tight">{name}</h2>
-        <p className={`text-xs leading-tight ${isOnline ? "text-success" : "text-base-content/50"}`}>
-          {statusText}
-        </p>
-      </div>
+      <Link to={`/profile/${targetUserId}`} className="flex items-center gap-3 min-w-0 flex-1 group">
+        <div className="relative shrink-0">
+          <Avatar src={member?.image} name={name} sizeClass="w-10" />
+          {isOnline && (
+            <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-success ring-2 ring-base-100" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold truncate leading-tight group-hover:text-primary transition-colors">
+            {name}
+          </h2>
+          <p className={`text-xs leading-tight ${isOnline ? "text-success" : "text-base-content/50"}`}>
+            {statusText}
+          </p>
+        </div>
+      </Link>
       {actions && <div className="shrink-0">{actions}</div>}
     </div>
   );

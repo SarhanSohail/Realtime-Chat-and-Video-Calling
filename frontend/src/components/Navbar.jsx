@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeftIcon, BellIcon, LogOutIcon, UserIcon, PencilIcon } from "lucide-react";
 
@@ -109,30 +110,32 @@ export default function Navbar({ authUser, backTo }) {
         </div>
       </nav>
 
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
-          <div className="surface-card w-full max-w-sm p-6 animate-scale-in">
-            <h3 className="font-bold text-lg mb-1.5">Log out of Talkly?</h3>
-            <p className="text-sm text-base-content/60 mb-6">
-              You'll need to sign in again to access your chats and calls.
-            </p>
-            <div className="flex gap-3">
-              <button
-                className="btn btn-ghost flex-1 rounded-xl normal-case font-semibold"
-                onClick={() => setShowLogoutConfirm(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="btn btn-error flex-1 rounded-xl normal-case font-semibold text-white"
-                onClick={() => logoutMutation()}
-              >
-                Log Out
-              </button>
+      {showLogoutConfirm &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
+            <div className="surface-card w-full max-w-sm p-6 animate-scale-in">
+              <h3 className="font-bold text-lg mb-1.5">Log out of Talkly?</h3>
+              <p className="text-sm text-base-content/60 mb-6">
+                You'll need to sign in again to access your chats and calls.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  className="btn btn-ghost flex-1 rounded-xl normal-case font-semibold"
+                  onClick={() => setShowLogoutConfirm(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="btn btn-error flex-1 rounded-xl normal-case font-semibold text-white"
+                  onClick={() => logoutMutation()}
+                >
+                  Log Out
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

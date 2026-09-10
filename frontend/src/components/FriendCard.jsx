@@ -14,7 +14,7 @@ export default function FriendCard({ friend, unreadCount = 0 }) {
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       className="surface-card surface-card-hover p-4 space-y-3.5"
     >
-      <div className="flex items-center gap-3">
+      <Link to={`/profile/${friend._id}`} className="flex items-center gap-3 group">
         <div className="relative">
           <Avatar src={friend.profilePic} name={friend.fullName} sizeClass="w-12" />
           {unreadCount > 0 && (
@@ -23,8 +23,10 @@ export default function FriendCard({ friend, unreadCount = 0 }) {
             </span>
           )}
         </div>
-        <h3 className="font-semibold truncate flex-1">{friend.fullName}</h3>
-      </div>
+        <h3 className="font-semibold truncate flex-1 group-hover:text-primary transition-colors">
+          {friend.fullName}
+        </h3>
+      </Link>
 
       <div className="flex flex-wrap gap-1.5">
         <span className="badge badge-secondary badge-outline text-xs font-medium py-2.5">

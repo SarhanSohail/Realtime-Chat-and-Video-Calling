@@ -41,6 +41,11 @@ export async function getRecommendedUsers() {
   return res.data;
 }
 
+export async function getUserProfile(userId) {
+  const res = await axiosInstance.get(`/users/${userId}`);
+  return res.data;
+}
+
 export async function getMyFriends() {
   const res = await axiosInstance.get("/users/friends");
   return res.data;
@@ -68,5 +73,35 @@ export async function getOutgoingFriendRequests() {
 
 export async function getStreamToken() {
   const res = await axiosInstance.get("/chat/token");
+  return res.data;
+}
+
+export async function getFeedPosts(page = 1) {
+  const res = await axiosInstance.get(`/posts?page=${page}`);
+  return res.data;
+}
+
+export async function createPost(postData) {
+  const res = await axiosInstance.post("/posts", postData);
+  return res.data;
+}
+
+export async function deletePost(postId) {
+  const res = await axiosInstance.delete(`/posts/${postId}`);
+  return res.data;
+}
+
+export async function togglePostLike(postId) {
+  const res = await axiosInstance.post(`/posts/${postId}/like`);
+  return res.data;
+}
+
+export async function addPostComment(postId, text) {
+  const res = await axiosInstance.post(`/posts/${postId}/comments`, { text });
+  return res.data;
+}
+
+export async function deletePostComment(postId, commentId) {
+  const res = await axiosInstance.delete(`/posts/${postId}/comments/${commentId}`);
   return res.data;
 }

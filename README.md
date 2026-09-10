@@ -1,4 +1,4 @@
-# Talkly : Realtime-Chat-and-Video-Calling
+# Talkly
 
 A full-stack **MERN** (MongoDB, Express, React, Node.js) real-time chat and video calling
 platform.
@@ -11,7 +11,12 @@ platform.
   by the backend — no third-party image host required)
 - Friend system: recommended users, send/accept friend requests, friends list, search
 - Real-time 1:1 chat (powered by [Stream Chat](https://getstream.io/chat/)) with online/last-seen status
-- 1:1 video calling (powered by [Stream Video](https://getstream.io/video/))
+- Chat wallpapers — 5 built-in options plus upload-from-device, persisted per user on the device
+- Profile pages for yourself and any friend, reachable from friend cards, recommended users, and posts
+- Posts feed — create text/image posts, like and comment on any post, delete your own posts/comments
+- 1:1 video calling (powered by [Stream Video](https://getstream.io/video/)) — shared via a chat link
+- 1:1 real-time audio calling with proper ringing, accept/reject, mute/unmute, and end-call states
+  (Stream Video's ring-call flow), poppable from anywhere in the app while signed in
 - Notifications for incoming requests and new connections (visible to both sides of a request)
 - Polished light/dark theme with a custom design system; fully responsive with a mobile bottom nav
 - Input validation (zod), rate limiting, and security headers (helmet) on every API route
@@ -161,7 +166,14 @@ exhaustive pixel-level end-to-end coverage of every screen.
 | PUT    | `/api/users/friend-request/:id/accept`    | Accept a friend request             | ✅ |  |
 | GET    | `/api/users/friend-requests`              | Incoming + accepted requests (both directions) | ✅ |  |
 | GET    | `/api/users/outgoing-friend-requests`     | Requests I've sent, still pending   | ✅ |  |
+| GET    | `/api/users/:id`                          | Public profile view of any onboarded user | ✅ |  |
 | GET    | `/api/chat/token`                         | Get a Stream token for chat/video   | ✅ |  |
+| GET    | `/api/posts`                              | Paginated feed of everyone's posts  | ✅ |  |
+| POST   | `/api/posts`                              | Create a post (text and/or image)   | ✅ |  |
+| DELETE | `/api/posts/:id`                          | Delete your own post                | ✅ |  |
+| POST   | `/api/posts/:id/like`                     | Toggle a like on a post             | ✅ |  |
+| POST   | `/api/posts/:id/comments`                 | Add a comment to a post             | ✅ |  |
+| DELETE | `/api/posts/:id/comments/:commentId`      | Delete your own comment             | ✅ |  |
 
 Every route except `/api/avatars/:id` (which must be publicly fetchable by Stream and `<img>`
 tags) and the ones above marked unauthenticated requires a valid session cookie. All routes sit
@@ -176,6 +188,21 @@ behind a general rate limiter (300 req / 15 min / IP); signup and login have a s
 - Request bodies are validated with zod at the route level before any controller logic runs.
 - Video calls are started from inside a chat by clicking "Video Call", which posts a join link
   into the conversation and opens the call in a new tab.
+- Audio calls use Stream Video's built-in ring-call flow instead: click the phone icon in a chat,
+  the other person sees a full-screen incoming-call overlay (Accept/Reject) wherever they are in
+  the app, and once connected both sides get mute/unmute and end-call controls. No new env vars
+  are needed — it reuses the same Stream Video credentials as video calling.
+- **Chat wallpapers** are stored in the browser's localStorage, keyed per signed-in user — not on
+  the backend. That keeps the feature simple (no schema change, no extra requests) but means the
+  choice is per-device: it won't follow you to a different browser or computer.
+- **Post images** follow the same client-side-compress-then-base64 approach as profile pictures
+  (see below), capped server-side at ~1.46MB per image. Unlike avatars, posts accumulate over
+  time rather than being overwritten, so this will eat into MongoDB Atlas's free 512MB tier faster
+  than avatars alone — worth keeping in mind if posts see heavy use.
+- **Likes and comments** are open to any signed-in user, not restricted to the post author's
+  friends — matching how the feed itself already works (everyone's posts are visible to everyone,
+  not just friends). Only the original author can delete their own post; only a comment's author
+  can delete that comment.
 - **Profile pictures**: uploaded photos are resized/compressed client-side and stored as base64
   in MongoDB — no cloud storage account required to run this project. Because Stream's WebSocket
   connection rejects any user payload over 5KB, the backend never sends that base64 data to Stream
@@ -201,3 +228,10 @@ Being upfront about what this project is (and isn't) ready for:
   actual chat conversation or video call end-to-end).
 - **No CI/CD pipeline** is configured in this repo (e.g. GitHub Actions running tests on push) —
   the test suites exist and pass locally, but nothing currently runs them automatically.
+- **Audio calling has not been verified against a live Stream account.** It's built on Stream
+  Video's documented ring-call APIs (`call.getOrCreate({ ring: true })`, the `call.ring` client
+  event, `useCallStateHooks`), and the code builds and passes all existing tests, but the actual
+  ring → accept/reject → connected → mute/unmute → end flow has only been reasoned through against
+  Stream's documentation, not click-tested end-to-end in a browser with two real accounts. Test
+  this one carefully and report back exactly what breaks (if anything) — the fix is likely to be
+  small and targeted once there's a specific error to go on.

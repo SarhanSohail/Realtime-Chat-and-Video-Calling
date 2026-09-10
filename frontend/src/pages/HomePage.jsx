@@ -155,10 +155,12 @@ export default function HomePage({ authUser }) {
                     transition={{ duration: 0.3, delay: Math.min(index, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
                     className="surface-card surface-card-hover p-5 space-y-4"
                   >
-                    <div className="flex items-center gap-3">
+                    <Link to={`/profile/${user._id}`} className="flex items-center gap-3 group">
                       <Avatar src={user.profilePic} name={user.fullName} sizeClass="w-16" />
                       <div>
-                        <h3 className="font-semibold">{user.fullName}</h3>
+                        <h3 className="font-semibold group-hover:text-primary transition-colors">
+                          {user.fullName}
+                        </h3>
                         {user.location && (
                           <div className="flex items-center text-xs text-base-content/55 mt-1">
                             <MapPinIcon className="size-3 mr-1" />
@@ -166,7 +168,7 @@ export default function HomePage({ authUser }) {
                           </div>
                         )}
                       </div>
-                    </div>
+                    </Link>
 
                     <div className="flex flex-wrap gap-1.5">
                       <span className="badge badge-secondary badge-outline text-xs font-medium py-2.5">

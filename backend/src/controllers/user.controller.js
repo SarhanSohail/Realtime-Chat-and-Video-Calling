@@ -23,6 +23,26 @@ export async function getRecommendedUsers(req, res) {
   }
 }
 
+// Public profile view — used for viewing a friend's (or any onboarded
+// user's) profile page. Deliberately excludes email/friends list, unlike
+// the /auth/me payload, since this is visible to other users.
+export async function getUserProfile(req, res) {
+  try {
+    const user = await User.findById(req.params.id).select(
+      "fullName profilePic bio nativeLanguage location isOnboarded createdAt"
+    );
+
+    if (!user || !user.isOnboarded) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.status(200).json(user);
+  } catch (error) {
+    logger.error("Error in getUserProfile:", error.message);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
 export async function getMyFriends(req, res) {
   try {
     const user = await User.findById(req.user._id)

@@ -22,6 +22,7 @@ import FriendRequest from "../src/models/FriendRequest.js";
 import {
   acceptFriendRequest,
   getRecommendedUsers,
+  getUserProfile,
   sendFriendRequest,
 } from "../src/controllers/user.controller.js";
 
@@ -163,5 +164,47 @@ describe("getRecommendedUsers", () => {
     });
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith([{ _id: "u3" }]);
+  });
+});
+
+describe("getUserProfile", () => {
+  it("returns a public profile for an onboarded user", async () => {
+    const select = vi.fn().mockResolvedValueOnce({
+      _id: "u2",
+      fullName: "Jane",
+      isOnboarded: true,
+    });
+    User.findById.mockReturnValueOnce({ select });
+
+    const req = { params: { id: "u2" } };
+    const res = mockRes();
+
+    await getUserProfile(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("returns 404 when the user doesn't exist", async () => {
+    const select = vi.fn().mockResolvedValueOnce(null);
+    User.findById.mockReturnValueOnce({ select });
+
+    const req = { params: { id: "missing" } };
+    const res = mockRes();
+
+    await getUserProfile(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("returns 404 for a user who hasn't completed onboarding", async () => {
+    const select = vi.fn().mockResolvedValueOnce({ _id: "u2", isOnboarded: false });
+    User.findById.mockReturnValueOnce({ select });
+
+    const req = { params: { id: "u2" } };
+    const res = mockRes();
+
+    await getUserProfile(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
   });
 });

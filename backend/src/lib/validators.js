@@ -20,6 +20,16 @@ const profilePicSchema = z
   )
   .optional();
 
+// Same reasoning/cap as profilePicSchema — post images are compressed
+// client-side before upload, this is just a server-side backstop.
+const MAX_POST_IMAGE_LENGTH = 2_000_000;
+
+const postImageSchema = z
+  .string()
+  .max(MAX_POST_IMAGE_LENGTH, "Image is too large")
+  .refine((val) => val === "" || val.startsWith("data:image/"), "image must be a valid upload")
+  .optional();
+
 export const signupSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(100),
   email: z.string().trim().toLowerCase().email("Please provide a valid email address"),
@@ -43,4 +53,22 @@ export const updateProfileSchema = onboardingSchema;
 
 export const mongoIdParamSchema = z.object({
   id: mongoId,
+});
+
+export const postAndCommentIdParamSchema = z.object({
+  id: mongoId,
+  commentId: mongoId,
+});
+
+export const createPostSchema = z
+  .object({
+    text: z.string().trim().max(2000, "Post is too long").optional(),
+    image: postImageSchema,
+  })
+  .refine((data) => Boolean(data.text?.trim()) || Boolean(data.image), {
+    message: "A post needs text or an image",
+  });
+
+export const createCommentSchema = z.object({
+  text: z.string().trim().min(1, "Comment cannot be empty").max(500, "Comment is too long"),
 });

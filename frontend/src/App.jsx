@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuthUser } from "./hooks/useAuthUser";
 import { useTheme } from "./hooks/useTheme";
 import PageLoader from "./components/PageLoader";
+import CallProvider from "./context/CallProvider";
 
 import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
@@ -13,6 +14,7 @@ import OnboardingPage from "./pages/OnboardingPage";
 import HomePage from "./pages/HomePage";
 import FriendsPage from "./pages/FriendsPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import PostsPage from "./pages/PostsPage";
 import ProfilePage from "./pages/ProfilePage";
 import EditProfilePage from "./pages/EditProfilePage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -49,8 +51,9 @@ export default function App() {
   if (isLoading) return <PageLoader />;
 
   return (
-    <div className="h-dvh bg-base-100 text-base-content">
-      <AnimatePresence mode="wait">
+    <CallProvider authUser={isAuthenticated && isOnboarded ? authUser : null}>
+      <div className="h-dvh bg-base-100 text-base-content">
+        <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route
             path="/"
@@ -122,6 +125,19 @@ export default function App() {
           />
 
           <Route
+            path="/posts"
+            element={
+              isAuthenticated && isOnboarded ? (
+                <PageTransition>
+                  <PostsPage authUser={authUser} />
+                </PageTransition>
+              ) : (
+                <Navigate to={!isAuthenticated ? "/login" : "/onboarding"} />
+              )
+            }
+          />
+
+          <Route
             path="/notifications"
             element={
               isAuthenticated && isOnboarded ? (
@@ -153,6 +169,19 @@ export default function App() {
               isAuthenticated && isOnboarded ? (
                 <PageTransition>
                   <EditProfilePage authUser={authUser} />
+                </PageTransition>
+              ) : (
+                <Navigate to={!isAuthenticated ? "/login" : "/onboarding"} />
+              )
+            }
+          />
+
+          <Route
+            path="/profile/:id"
+            element={
+              isAuthenticated && isOnboarded ? (
+                <PageTransition>
+                  <ProfilePage authUser={authUser} />
                 </PageTransition>
               ) : (
                 <Navigate to={!isAuthenticated ? "/login" : "/onboarding"} />
@@ -196,6 +225,7 @@ export default function App() {
           className: "rounded-xl font-medium text-sm",
         }}
       />
-    </div>
+      </div>
+    </CallProvider>
   );
 }
